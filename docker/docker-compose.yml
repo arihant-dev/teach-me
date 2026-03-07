@@ -28,9 +28,8 @@ services:
       - GOPATH=/go
     command: >
       bash -c "
-        apt-get update -qq && apt-get install -y -qq nodejs npm curl &&
-        npm install -g npm@latest &&
+        apt-get update -qq && apt-get install -y -qq nodejs npm &&
         go install github.com/air-verse/air@latest &&
-        cd web && npm ci && npm run dev &
-        cd /app && air -c .air.toml
+        (cd /app/web && npm ci && npm run dev &) &&
+        /go/bin/air -c /app/.air.toml
       "

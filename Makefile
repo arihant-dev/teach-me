@@ -9,7 +9,7 @@ COMMIT   := $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
 DATE     := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS  := -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: build test lint web-build dev clean vet
+.PHONY: build test lint web-build dev clean vet docker-dev docker-app
 
 ## build: compile the Go binary (web assets must be built first — run web-build)
 build:
@@ -33,10 +33,15 @@ web-build:
 
 ## dev: start the Go binary in watch mode (requires air) + the Vite dev server
 dev:
-	@echo "Starting Vite dev server in background..."
-	cd $(WEB_DIR) && npm run dev &
-	@echo "Starting Go with air (hot reload)..."
-	air -c .air.toml
+	(cd $(WEB_DIR) && npm run dev) & air -c .air.toml
+
+## docker-dev: start the dev container — no local Go or Node required
+docker-dev:
+	docker compose -f docker/docker-compose.yml up dev
+
+## docker-app: build and run the production container
+docker-app:
+	docker compose -f docker/docker-compose.yml up app --build
 
 ## clean: remove build artefacts
 clean:
