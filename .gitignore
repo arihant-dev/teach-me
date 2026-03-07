@@ -1,0 +1,33 @@
+# Go
+/dist/
+*.exe
+*.test
+*.out
+coverage.html
+
+# Go module cache
+/vendor/
+
+# Config with real API keys (never commit)
+~/.teachme/
+
+# Web
+/web/node_modules/
+/web/dist/
+/web/.vite/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+docker-compose.override.yml
+
+# air (Go hot reload)
+tmp/
+.air.toml.bak

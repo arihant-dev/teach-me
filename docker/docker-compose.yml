@@ -1,0 +1,36 @@
+services:
+  # ── Production-like container ──────────────────────────────────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "7337:7337"
+    volumes:
+      # Mount host config so the container reads the user's API key
+      - "${HOME}/.teachme:/root/.teachme"
+      # Mount a notes directory: docker compose run app teach-me quiz --file /data/notes.md
+      - "${NOTES_DIR:-./}:/data"
+    environment:
+      - TEACHME_PORT=7337
+
+  # ── Dev container: no Go or Node required on the host ─────────────────────
+  dev:
+    image: golang:1.22
+    working_dir: /app
+    volumes:
+      - ..:/app
+      - "${HOME}/.teachme:/root/.teachme"
+    ports:
+      - "7337:7337"  # Go server / TUI serve
+      - "5173:5173"  # Vite dev server
+    environment:
+      - GOPATH=/go
+    command: >
+      bash -c "
+        apt-get update -qq && apt-get install -y -qq nodejs npm curl &&
+        npm install -g npm@latest &&
+        go install github.com/air-verse/air@latest &&
+        cd web && npm ci && npm run dev &
+        cd /app && air -c .air.toml
+      "
