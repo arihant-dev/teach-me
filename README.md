@@ -207,6 +207,10 @@ See `agents.md` for the authoritative technical context used by both human contr
 
 ---
 
+By [Arihant Jain](https://arihant-jain.me)
+
+---
+
 ## License
 
 MIT
