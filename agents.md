@@ -19,6 +19,9 @@
 
 ```bash
 cmd/teachme/main.go        Entry point. Wires Cobra commands → internal packages.
+cmd/teachme/config.go      `teach-me config set/show` subcommands.
+cmd/teachme/version.go     `teach-me version` — ldflags-injected build info.
+cmd/teachme/{serve,quiz,llm}.go  Subcommand stubs; implemented in later phases.
 internal/config/           Load/save TOML config at ~/.teachme/config.toml
 internal/llm/              LLM abstraction. provider.go defines the interface.
 internal/llm/openai/       OpenAI streaming implementation.
@@ -32,11 +35,13 @@ internal/storage/          SQLite via modernc.org/sqlite (pure Go, no CGO).
 internal/tui/              Bubbletea models and views.
 internal/server/           HTTP server; serves embedded web/dist + JSON API.
 web/                       React + TypeScript + Vite frontend.
-web/src/api/               Typed fetch client. Must mirror server routes exactly.
+web/src/api/client.ts      Typed fetch client. Must mirror server routes exactly.
 web/src/hooks/useStream.ts SSE streaming hook.
 docker/                    Dockerfile (multi-stage) + docker-compose.yml.
 scripts/                   build-web.sh, release.sh.
-Makefile                   Primary dev interface: build, test, lint, web-build, dev, clean.
+.air.toml                  Air hot-reload config (watches *.go, rebuilds to tmp/teach-me).
+Makefile                   Primary dev interface: build, test, vet, lint, web-build, dev,
+                           docker-dev, docker-app, clean.
 ```
 
 ---
@@ -263,8 +268,9 @@ web/src/hooks/useStream.ts reconstructs and renders incrementally
 
 ### Docker
 
-- The `Dockerfile` is multi-stage: `node` stage builds web assets; `golang` stage builds the binary; `scratch`/`alpine` stage is the runtime.
-- The `docker-compose.yml` `dev` service mounts source and runs `air` (Go hot reload) + `vite dev` in the same container via a `Procfile` or `supervisord`.
+- The `Dockerfile` is multi-stage: `node:20-alpine` builds web assets; `golang:1.22-alpine` builds the binary with `CGO_ENABLED=0`; `alpine:3.20` is the minimal runtime (ca-certificates + tzdata only).
+- The `docker-compose.yml` `dev` service background the Vite dev server with `(cd /app/web && npm ci && npm run dev &)` then calls `/go/bin/air` in the foreground. Air binary is referenced by absolute path because `go install` adds it to `/go/bin`, which may not be on `$PATH` mid-script.
+- Run Docker targets from the project root via `make docker-dev` / `make docker-app` — these pass `-f docker/docker-compose.yml` automatically. Do not `cd docker/` and run `docker compose` directly.
 
 ---
 
@@ -288,12 +294,20 @@ web/src/hooks/useStream.ts reconstructs and renders incrementally
 go >= 1.22
 node >= 20
 npm >= 10
+air  (go install github.com/air-verse/air@latest)   # local dev only
+golangci-lint                                        # local lint only
 
 # Key build steps
 make web-build    # npm ci + vite build → web/dist/ (must run before go build)
 make build        # go build (embeds web/dist via embed.FS)
 make test         # go test ./...
+make vet          # go vet ./...
 make lint         # golangci-lint run
+make dev          # vite dev (background) + air hot-reload (foreground)
+
+# Docker (no local Go/Node needed)
+make docker-dev   # dev container: air + vite inside golang:1.22 image
+make docker-app   # production container: build + serve
 
 # Embed directive (in internal/server/assets.go)
 //go:embed all:../../web/dist
@@ -319,3 +333,5 @@ var webAssets embed.FS
 | 2026-03-07 | SQLite for all local persistence | Single-user, local-first — no backend DB needed. SQLite is reliable, embeds cleanly, and survives process restarts. |
 | 2026-03-07 | JSON output format requested from LLM in all quiz modes | Structured output is parseable deterministically. Markdown enumeration is fragile. |
 | 2026-03-07 | CSS Modules for web component styling (not Tailwind) | Zero runtime, scoped by default, no class-name purge step needed, works cleanly with Vite. |
+| 2026-03-07 | Call air via `/go/bin/air` (absolute path) in docker dev service | `go install` adds binaries to `/go/bin`; mid-script `$PATH` may not include it. Absolute path is unambiguous and avoids shell reload. |
+| 2026-03-07 | Docker targets via `make docker-dev` / `make docker-app` (not raw `docker compose`) | `docker-compose.yml` lives in `docker/` (not root); Makefile targets pass `-f docker/docker-compose.yml` automatically so callers never need to remember the path. |

@@ -32,7 +32,7 @@ A single-user, local-first learning tool for the terminal and browser. Point it 
 │   ┌──────────┐    ┌──────────────────────────────────────┐  │
 │   │   CLI /  │    │              Core Engine             │  │
 │   │   TUI    │───▶│  Chunker → Pipeline → LLM Provider   │  │
-│   │(Bubbletea│    │       ↕              ↕               │  │
+│   │ Bubbletea│    │       ↕              ↕               │  │
 │   └──────────┘    │   Quiz Engine    Socratic Engine     │  │
 │                   │       ↕                              │  │
 │   ┌──────────┐    │   SQLite Storage                     │  │
@@ -74,6 +74,7 @@ A single-user, local-first learning tool for the terminal and browser. Point it 
 
 ```bash
 teach-me/
+├── .air.toml                  # Air hot-reload config (watches *.go → tmp/teach-me)
 ├── cmd/
 │   └── teachme/
 │       └── main.go            # Entry point; wires up CLI commands
@@ -135,11 +136,14 @@ teach-me serve          # opens http://localhost:7337
 ### Docker
 
 ```bash
-# Dev environment (no Go or Node needed locally)
-docker compose up dev
+# Dev container — no local Go or Node needed
+make docker-dev
 
-# Run the binary in a container
-docker compose run --rm app teach-me quiz --file /data/notes.md --mode mcq
+# Production container
+make docker-app
+
+# Pass a notes directory to the production container
+NOTES_DIR=~/notes make docker-app
 ```
 
 ---
@@ -177,14 +181,17 @@ make web-build              # runs npm ci + vite build inside web/
 # Build full binary (embeds web assets)
 make build
 
-# Run in dev mode (hot reload TUI, separate Vite dev server)
-make dev
+# Run in dev mode (hot reload: air for Go, Vite for web)
+make dev                    # requires air: go install github.com/air-verse/air@latest
 
-# Run tests
+# Run tests and checks
 make test
-
-# Lint
+make vet
 make lint
+
+# Docker (no local Go or Node needed)
+make docker-dev             # dev container with hot reload
+make docker-app             # production container
 ```
 
 ---
