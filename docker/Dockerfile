@@ -7,7 +7,7 @@ COPY web/ ./
 RUN npm run build
 
 # ─── Stage 2: build Go binary ────────────────────────────────────────────────
-FROM golang:1.22-alpine AS go-builder
+FROM golang:1.25-alpine AS go-builder
 WORKDIR /app
 
 # Download deps first (cached layer)

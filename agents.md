@@ -268,8 +268,8 @@ web/src/hooks/useStream.ts reconstructs and renders incrementally
 
 ### Docker
 
-- The `Dockerfile` is multi-stage: `node:20-alpine` builds web assets; `golang:1.22-alpine` builds the binary with `CGO_ENABLED=0`; `alpine:3.20` is the minimal runtime (ca-certificates + tzdata only).
-- The `docker-compose.yml` `dev` service background the Vite dev server with `(cd /app/web && npm ci && npm run dev &)` then calls `/go/bin/air` in the foreground. Air binary is referenced by absolute path because `go install` adds it to `/go/bin`, which may not be on `$PATH` mid-script.
+- The `Dockerfile` is multi-stage: `node:20-alpine` builds web assets; `golang:1.25-alpine` builds the binary with `CGO_ENABLED=0`; `alpine:3.20` is the minimal runtime (ca-certificates + tzdata only).
+- The `docker-compose.yml` `dev` service uses `golang:1.25-alpine`. Because it is Alpine, the command uses `sh -c` (not `bash`) and `apk add` (not `apt-get`). It backgrounds the Vite dev server with `(cd /app/web && npm ci && npm run dev &)` then calls `/go/bin/air` in the foreground.
 - Run Docker targets from the project root via `make docker-dev` / `make docker-app` — these pass `-f docker/docker-compose.yml` automatically. Do not `cd docker/` and run `docker compose` directly.
 
 ---
